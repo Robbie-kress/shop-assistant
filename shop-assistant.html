@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Shop Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --surface2: #1f1f1f;
+    --surface3: #2a2a2a;
+    --border: #2e2e2e;
+    --amber: #f59e0b;
+    --amber-dim: #92610a;
+    --amber-glow: rgba(245,158,11,0.12);
+    --red: #ef4444;
+    --green: #22c55e;
+    --text: #e8e8e8;
+    --text-dim: #888;
+    --text-muted: #555;
+    --radius: 4px;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --display: 'Bebas Neue', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--amber);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  header h1 {
+    font-family: var(--display);
+    font-size: 28px;
+    letter-spacing: 3px;
+    color: var(--amber);
+    line-height: 1;
+  }
+  header span {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .api-btn {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 6px 10px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .api-btn:hover { border-color: var(--amber); color: var(--amber); }
+  .api-btn.configured { border-color: var(--green); color: var(--green); }
+
+  /* TABS */
+  nav {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 57px;
+    z-index: 99;
+  }
+  nav button {
+    flex: 1;
+    padding: 12px 4px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  nav button.active {
+    color: var(--amber);
+    border-bottom-color: var(--amber);
+  }
+  nav button:hover:not(.active) { color: var(--text-dim); }
+
+  /* MAIN */
+  main { flex: 1; padding: 16px; max-width: 700px; margin: 0 auto; width: 100%; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* SECTION LABEL */
+  .section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* INPUT / BUTTON STYLES */
+  input, textarea, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    outline: none;
+    transition: border 0.2s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--amber); }
+  input::placeholder, textarea::placeholder { color: var(--text-muted); }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .btn-primary { background: var(--amber); color: #000; }
+  .btn-primary:hover { background: #fbbf24; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #dc2626; }
+  .btn-ghost { background: var(--surface3); color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--amber); color: var(--amber); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* SEARCH BAR */
+  .search-wrap { position: relative; margin-bottom: 16px; }
+  .search-wrap input { padding-left: 36px; font-size: 14px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); opacity: 0.4; }
+
+  /* TRANSMISSION CARDS */
+  .trans-list { display: flex; flex-direction: column; gap: 10px; }
+  .trans-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .trans-card:hover { border-color: var(--amber-dim); }
+  .trans-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .trans-name {
+    font-family: var(--display);
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+  .trans-actions { display: flex; gap: 6px; }
+  .icon-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 3px;
+    transition: color 0.2s;
+    font-size: 14px;
+  }
+  .icon-btn:hover { color: var(--amber); }
+  .icon-btn.del:hover { color: var(--red); }
+  .trans-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 14px;
+    background: var(--surface2);
+  }
+  .trans-body.open { display: block; }
+  .spec-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .spec-block {
+    background: var(--surface3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px;
+  }
+  .spec-block-full { grid-column: 1 / -1; }
+  .spec-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 5px;
+  }
+  .spec-value {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+    white-space: pre-wrap;
+    line-height: 1.6;
+  }
+  .spec-value:empty::after { content: '—'; color: var(--text-muted); }
+
+  /* ADD TRANSMISSION FORM */
+  .add-form {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .add-form.open { display: block; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-group { margin-bottom: 12px; }
+  .form-label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 5px;
+  }
+  .form-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+
+  /* VOICE LOGGER */
+  .voice-center { text-align: center; padding: 20px 0; }
+  .mic-ring {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 3px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .mic-ring:hover { border-color: var(--amber); }
+  .mic-ring.listening {
+    border-color: var(--red);
+    box-shadow: 0 0 0 0 rgba(239,68,68,0.4);
+    animation: pulse-ring 1.2s infinite;
+  }
+  .mic-ring.processing { border-color: var(--amber); animation: spin-border 1s linear infinite; }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
+    70% { box-shadow: 0 0 0 20px rgba(239,68,68,0); }
+    100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+  }
+  @keyframes spin-border {
+    0% { border-top-color: var(--amber); border-right-color: transparent; border-bottom-color: transparent; }
+    33% { border-top-color: transparent; border-right-color: var(--amber); border-bottom-color: transparent; }
+    66% { border-top-color: transparent; border-right-color: transparent; border-bottom-color: var(--amber); }
+    100% { border-top-color: var(--amber); border-right-color: transparent; border-bottom-color: transparent; }
+  }
+  .mic-icon { font-size: 40px; }
+  .voice-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    min-height: 18px;
+  }
+  .voice-status.listening { color: var(--red); }
+  .voice-status.processing { color: var(--amber); }
+
+  .transcript-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    min-height: 60px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 12px;
+    text-align: left;
+    line-height: 1.6;
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--amber-dim);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 12px;
+    text-align: left;
+    display: none;
+  }
+  .result-card.show { display: block; }
+  .result-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .result-key { color: var(--amber); min-width: 110px; flex-shrink: 0; }
+  .result-val { color: var(--text); }
+
+  /* JOB NOTES */
+  .notes-list { display: flex; flex-direction: column; gap: 10px; }
+  .note-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    transition: border-color 0.2s;
+  }
+  .note-card:hover { border-color: var(--amber-dim); }
+  .note-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .note-customer {
+    font-family: var(--display);
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+  .note-date {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+  .note-fields { display: flex; flex-direction: column; gap: 4px; }
+  .note-field {
+    display: flex;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .note-field-key { color: var(--amber); min-width: 90px; flex-shrink: 0; }
+  .note-field-val { color: var(--text-dim); }
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .empty-state svg { margin-bottom: 12px; opacity: 0.3; }
+
+  /* API MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--amber);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 440px;
+  }
+  .modal h2 {
+    font-family: var(--display);
+    font-size: 26px;
+    letter-spacing: 3px;
+    color: var(--amber);
+    margin-bottom: 8px;
+  }
+  .modal p {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-bottom: 16px;
+  }
+  .modal a { color: var(--amber); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--surface3);
+    border: 1px solid var(--amber);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    z-index: 300;
+    transition: transform 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 400px) {
+    .spec-grid { grid-template-columns: 1fr; }
+    .form-row { grid-template-columns: 1fr; }
+    header h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>SHOP ASSISTANT</h1>
+    <span>Transmission Rebuild Reference</span>
+  </div>
+  <button class="api-btn" id="apiBtn" onclick="openApiModal()">⚙ API KEY</button>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('specs', this)">📋 SPECS</button>
+  <button onclick="switchTab('logger', this)">🎤 LOG JOB</button>
+  <button onclick="switchTab('notes', this)">📁 NOTES</button>
+</nav>
+
+<main>
+
+  <!-- TAB 1: SPECS LIBRARY -->
+  <div class="tab-panel active" id="tab-specs">
+    <div style="display:flex; gap:8px; margin-bottom:16px; align-items:center;">
+      <div class="section-label" style="margin:0; border:none; flex:1;">TRANSMISSION SPECS</div>
+      <button class="btn btn-primary" onclick="toggleAddForm()" id="addToggleBtn">+ ADD</button>
+    </div>
+
+    <!-- ADD FORM -->
+    <div class="add-form" id="addForm">
+      <div class="form-row">
+        <div class="form-group" style="grid-column:1/-1">
+          <label class="form-label">Transmission Name / Model *</label>
+          <input id="f-name" placeholder="e.g. 4L60E, 6R80, 68RFE..." />
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Bolt Torque Specs (ft-lbs / Nm)</label>
+        <textarea id="f-torque" placeholder="Pan bolts: 12 ft-lbs&#10;Valve body bolts: 8 ft-lbs&#10;Converter bolts: 46 ft-lbs&#10;..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Torque Sequence / Order</label>
+        <textarea id="f-sequence" placeholder="Start center, work outward in star pattern&#10;1. Center bolt first&#10;2. Alternate sides..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Clutch Pack Specs</label>
+        <textarea id="f-clutch" placeholder="Forward clutch clearance: 0.030-0.060&quot;&#10;Direct clutch: 4 frictions, 3 steels&#10;..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">General Rebuild Notes</label>
+        <textarea id="f-notes" placeholder="Known failure points, tips, gotchas..."></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="toggleAddForm()">CANCEL</button>
+        <button class="btn btn-primary" onclick="saveTransmission()">SAVE SPECS</button>
+      </div>
+    </div>
+
+    <!-- SEARCH -->
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="specSearch" placeholder="Search transmissions..." oninput="renderSpecs()" />
+    </div>
+
+    <div class="trans-list" id="transList">
+      <div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+        <div>No transmissions saved yet.<br>Hit + ADD to enter your first spec sheet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: VOICE LOGGER -->
+  <div class="tab-panel" id="tab-logger">
+    <div class="section-label">VOICE JOB LOGGER</div>
+
+    <div class="voice-center">
+      <div class="mic-ring" id="micRing" onclick="toggleListening()">
+        <span class="mic-icon" id="micIcon">🎤</span>
+      </div>
+      <div class="voice-status" id="voiceStatus">TAP MIC TO START</div>
+    </div>
+
+    <div class="transcript-box" id="transcriptBox">Your spoken words will appear here...</div>
+
+    <div id="resultCard" class="result-card">
+      <div class="section-label" style="margin-bottom:10px;">ORGANIZED ENTRY</div>
+      <div id="resultContent"></div>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn btn-primary" onclick="saveNote()" style="flex:1;">💾 SAVE TO NOTES</button>
+        <button class="btn btn-ghost" onclick="clearLogger()">CLEAR</button>
+      </div>
+    </div>
+
+    <div style="margin-top:16px; background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius); padding:12px;">
+      <div class="section-label" style="margin-bottom:8px;">EXAMPLE — WHAT TO SAY</div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--text-dim);line-height:1.8;">
+        "At Mike Johnson's house on 123 Main Street, working on the F-150 transmission, used a gasket set and filter kit, found a cracked sun shell — that's a safety issue, been here about 4 hours, job is about halfway done"
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SAVED NOTES -->
+  <div class="tab-panel" id="tab-notes">
+    <div style="display:flex; gap:8px; margin-bottom:16px; align-items:center;">
+      <div class="section-label" style="margin:0;border:none;flex:1;">SAVED JOB NOTES</div>
+    </div>
+    <div class="search-wrap">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="noteSearch" placeholder="Search by customer, location..." oninput="renderNotes()" />
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </div>
+
+</main>
+
+<!-- API MODAL -->
+<div class="modal-overlay" id="apiModal">
+  <div class="modal">
+    <h2>API KEY SETUP</h2>
+    <p>
+      The Voice Job Logger uses Claude AI to organize your notes.<br><br>
+      1. Go to <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+      2. Sign up (free) → API Keys → Create Key<br>
+      3. Paste it below:
+    </p>
+    <div class="form-group">
+      <label class="form-label">Anthropic API Key</label>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-..." />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeApiModal()">CANCEL</button>
+      <button class="btn btn-primary" onclick="saveApiKey()">SAVE KEY</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── STORAGE ────────────────────────────────────────────────────────────────
+const DB = {
+  getTransmissions() { try { return JSON.parse(localStorage.getItem('shop_transmissions') || '[]'); } catch { return []; } },
+  setTransmissions(d) { localStorage.setItem('shop_transmissions', JSON.stringify(d)); },
+  getNotes() { try { return JSON.parse(localStorage.getItem('shop_notes') || '[]'); } catch { return []; } },
+  setNotes(d) { localStorage.setItem('shop_notes', JSON.stringify(d)); },
+  getApiKey() { return localStorage.getItem('shop_apikey') || ''; },
+  setApiKey(k) { localStorage.setItem('shop_apikey', k); }
+};
+
+// ─── TAB SWITCHING ───────────────────────────────────────────────────────────
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'specs') renderSpecs();
+  if (id === 'notes') renderNotes();
+}
+
+// ─── TRANSMISSION SPECS ──────────────────────────────────────────────────────
+function toggleAddForm() {
+  const f = document.getElementById('addForm');
+  const open = f.classList.toggle('open');
+  document.getElementById('addToggleBtn').textContent = open ? '✕ CLOSE' : '+ ADD';
+  if (open) document.getElementById('f-name').focus();
+}
+
+function saveTransmission() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('Enter a transmission name'); return; }
+  const data = DB.getTransmissions();
+  data.unshift({
+    id: Date.now(),
+    name,
+    torque: document.getElementById('f-torque').value.trim(),
+    sequence: document.getElementById('f-sequence').value.trim(),
+    clutch: document.getElementById('f-clutch').value.trim(),
+    notes: document.getElementById('f-notes').value.trim(),
+  });
+  DB.setTransmissions(data);
+  ['f-name','f-torque','f-sequence','f-clutch','f-notes'].forEach(id => document.getElementById(id).value = '');
+  toggleAddForm();
+  renderSpecs();
+  toast('Specs saved — ' + name);
+}
+
+function deleteTransmission(id) {
+  if (!confirm('Delete this transmission spec?')) return;
+  DB.setTransmissions(DB.getTransmissions().filter(t => t.id !== id));
+  renderSpecs();
+  toast('Deleted');
+}
+
+function renderSpecs() {
+  const q = document.getElementById('specSearch').value.toLowerCase();
+  let data = DB.getTransmissions();
+  if (q) data = data.filter(t => t.name.toLowerCase().includes(q));
+  const list = document.getElementById('transList');
+  if (!data.length) {
+    list.innerHTML = `<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg><div>${q ? 'No results for "' + q + '"' : 'No transmissions saved yet.<br>Hit + ADD to enter your first spec sheet.'}</div></div>`;
+    return;
+  }
+  list.innerHTML = data.map(t => `
+    <div class="trans-card">
+      <div class="trans-header" onclick="toggleCard(${t.id})">
+        <span class="trans-name">${t.name}</span>
+        <div class="trans-actions">
+          <button class="icon-btn del" onclick="event.stopPropagation();deleteTransmission(${t.id})" title="Delete">🗑</button>
+          <span style="color:var(--text-muted);font-size:18px;" id="arrow-${t.id}">▾</span>
+        </div>
+      </div>
+      <div class="trans-body" id="body-${t.id}">
+        <div class="spec-grid">
+          <div class="spec-block spec-block-full">
+            <div class="spec-label">Bolt Torque Specs</div>
+            <div class="spec-value">${t.torque || ''}</div>
+          </div>
+          <div class="spec-block">
+            <div class="spec-label">Torque Sequence</div>
+            <div class="spec-value">${t.sequence || ''}</div>
+          </div>
+          <div class="spec-block">
+            <div class="spec-label">Clutch Pack Specs</div>
+            <div class="spec-value">${t.clutch || ''}</div>
+          </div>
+          <div class="spec-block spec-block-full">
+            <div class="spec-label">Rebuild Notes</div>
+            <div class="spec-value">${t.notes || ''}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleCard(id) {
+  const body = document.getElementById('body-' + id);
+  const arrow = document.getElementById('arrow-' + id);
+  const open = body.classList.toggle('open');
+  arrow.textContent = open ? '▴' : '▾';
+}
+
+// ─── VOICE LOGGER ────────────────────────────────────────────────────────────
+let recognition = null;
+let isListening = false;
+let currentTranscript = '';
+let pendingNote = null;
+
+function initSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { toast('Speech recognition not supported in this browser. Try Chrome.'); return null; }
+  const r = new SpeechRecognition();
+  r.continuous = true;
+  r.interimResults = true;
+  r.lang = 'en-US';
+  r.onresult = (e) => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) final += e.results[i][0].transcript;
+      else interim += e.results[i][0].transcript;
+    }
+    if (final) currentTranscript += final + ' ';
+    document.getElementById('transcriptBox').textContent = currentTranscript + interim;
+  };
+  r.onend = () => { if (isListening) { stopListening(); processWithClaude(currentTranscript.trim()); } };
+  r.onerror = (e) => { stopListening(); toast('Mic error: ' + e.error); };
+  return r;
+}
+
+function toggleListening() {
+  if (isListening) { stopListening(); if (currentTranscript.trim()) processWithClaude(currentTranscript.trim()); }
+  else startListening();
+}
+
+function startListening() {
+  recognition = initSpeech();
+  if (!recognition) return;
+  currentTranscript = '';
+  document.getElementById('transcriptBox').textContent = 'Listening...';
+  document.getElementById('resultCard').classList.remove('show');
+  isListening = true;
+  document.getElementById('micRing').className = 'mic-ring listening';
+  document.getElementById('micIcon').textContent = '⏹';
+  document.getElementById('voiceStatus').textContent = 'LISTENING — TAP TO STOP';
+  document.getElementById('voiceStatus').className = 'voice-status listening';
+  recognition.start();
+}
+
+function stopListening() {
+  isListening = false;
+  if (recognition) recognition.stop();
+  document.getElementById('micRing').className = 'mic-ring';
+  document.getElementById('micIcon').textContent = '🎤';
+  document.getElementById('voiceStatus').textContent = 'TAP MIC TO START';
+  document.getElementById('voiceStatus').className = 'voice-status';
+}
+
+async function processWithClaude(text) {
+  if (!text) return;
+  const key = DB.getApiKey();
+  if (!key) { toast('Set your API key first (⚙ API KEY button)'); openApiModal(); return; }
+
+  document.getElementById('micRing').className = 'mic-ring processing';
+  document.getElementById('voiceStatus').textContent = 'PROCESSING...';
+  document.getElementById('voiceStatus').className = 'voice-status processing';
+
+  const prompt = `You are a job site note organizer for a mechanic. Extract structured info from this spoken note and return ONLY a JSON object with these exact keys (use empty string if not mentioned):
+{
+  "customer": "",
+  "location": "",
+  "hours": "",
+  "materials": "",
+  "hazards": "",
+  "status": "",
+  "notes": ""
+}
+
+Spoken note: "${text}"`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 500, messages: [{ role: 'user', content: prompt }] })
+    });
+    const data = await res.json();
+    const rawText = data.content?.[0]?.text || '';
+    const cleaned = rawText.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    pendingNote = { ...parsed, transcript: text, date: new Date().toISOString() };
+    showResult(parsed);
+  } catch (e) {
+    toast('Error processing note. Check your API key.');
+    console.error(e);
+  } finally {
+    document.getElementById('micRing').className = 'mic-ring';
+    document.getElementById('voiceStatus').textContent = 'TAP MIC TO START';
+    document.getElementById('voiceStatus').className = 'voice-status';
+  }
+}
+
+function showResult(p) {
+  const fields = [
+    ['CUSTOMER', p.customer],
+    ['LOCATION', p.location],
+    ['HOURS', p.hours],
+    ['MATERIALS', p.materials],
+    ['HAZARDS / SAFETY', p.hazards],
+    ['STATUS', p.status],
+    ['NOTES', p.notes],
+  ];
+  document.getElementById('resultContent').innerHTML = fields
+    .filter(([,v]) => v)
+    .map(([k,v]) => `<div class="result-row"><span class="result-key">${k}</span><span class="result-val">${v}</span></div>`)
+    .join('');
+  document.getElementById('resultCard').classList.add('show');
+}
+
+function saveNote() {
+  if (!pendingNote) return;
+  const notes = DB.getNotes();
+  notes.unshift({ ...pendingNote, id: Date.now() });
+  DB.setNotes(notes);
+  toast('Job note saved!');
+  clearLogger();
+}
+
+function clearLogger() {
+  currentTranscript = '';
+  pendingNote = null;
+  document.getElementById('transcriptBox').textContent = 'Your spoken words will appear here...';
+  document.getElementById('resultCard').classList.remove('show');
+}
+
+// ─── SAVED NOTES ─────────────────────────────────────────────────────────────
+function renderNotes() {
+  const q = document.getElementById('noteSearch').value.toLowerCase();
+  let notes = DB.getNotes();
+  if (q) notes = notes.filter(n =>
+    (n.customer||'').toLowerCase().includes(q) ||
+    (n.location||'').toLowerCase().includes(q) ||
+    (n.notes||'').toLowerCase().includes(q)
+  );
+  const list = document.getElementById('notesList');
+  if (!notes.length) {
+    list.innerHTML = `<div class="empty-state"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/></svg><div>${q ? 'No matching notes found' : 'No job notes saved yet.<br>Use the Voice Logger to add your first note.'}</div></div>`;
+    return;
+  }
+  list.innerHTML = notes.map(n => {
+    const date = new Date(n.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const fields = [
+      ['LOCATION', n.location],
+      ['HOURS', n.hours],
+      ['MATERIALS', n.materials],
+      ['HAZARDS', n.hazards],
+      ['STATUS', n.status],
+      ['NOTES', n.notes],
+    ].filter(([,v]) => v);
+    return `
+      <div class="note-card">
+        <div class="note-meta">
+          <span class="note-customer">${n.customer || 'UNKNOWN CUSTOMER'}</span>
+          <div style="text-align:right;">
+            <div class="note-date">${date}</div>
+            <button class="icon-btn del" onclick="deleteNote(${n.id})" style="margin-top:4px;">🗑</button>
+          </div>
+        </div>
+        <div class="note-fields">
+          ${fields.map(([k,v]) => `<div class="note-field"><span class="note-field-key">${k}</span><span class="note-field-val">${v}</span></div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function deleteNote(id) {
+  if (!confirm('Delete this job note?')) return;
+  DB.setNotes(DB.getNotes().filter(n => n.id !== id));
+  renderNotes();
+  toast('Note deleted');
+}
+
+// ─── API MODAL ───────────────────────────────────────────────────────────────
+function openApiModal() {
+  document.getElementById('apiKeyInput').value = DB.getApiKey();
+  document.getElementById('apiModal').classList.add('open');
+}
+function closeApiModal() { document.getElementById('apiModal').classList.remove('open'); }
+function saveApiKey() {
+  const k = document.getElementById('apiKeyInput').value.trim();
+  if (!k) { toast('Enter your API key'); return; }
+  DB.setApiKey(k);
+  closeApiModal();
+  document.getElementById('apiBtn').className = 'api-btn configured';
+  document.getElementById('apiBtn').textContent = '✓ API KEY';
+  toast('API key saved!');
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── SEED 4L60E ──────────────────────────────────────────────────────────────
+function seedData() {
+  const existing = DB.getTransmissions();
+  if (existing.find(t => t.name === '4L60E')) return;
+  existing.unshift({
+    id: Date.now(),
+    name: '4L60E',
+    torque: `ACCUMULATOR COVER TO CASE (M6 1.0x35.0) x2 — 11 N·m / 8 lb-ft
+ACCUMULATOR COVER TO CASE (M6 1.0x65.0) x1 — 11 N·m / 8 lb-ft
+DETENT SPRING TO VALVE BODY (M8 1.25x20.0) x1 — 24 N·m / 18 lb-ft
+FWD ACCUM. COVER TO VALVE BODY (M6 1.0x17.7) x3 — 11 N·m / 8 lb-ft
+SOLENOID ASSEMBLY TO CASE (M6 1.0x12.0) x2 — 11 N·m / 8 lb-ft
+TRANSMISSION OIL PAN TO CASE (M8 1.25x19.3) x16 — 12 N·m / 9 lb-ft
+VALVE BODY TO CASE (M6 1.0x35.0) x2 — 11 N·m / 8 lb-ft
+VALVE BODY TO CASE (M6 1.0x47.5) x9 — 11 N·m / 8 lb-ft
+VALVE BODY TO CASE (M6 1.0x54.4) x3 — 11 N·m / 8 lb-ft
+VALVE BODY TO CASE (M6 1.0x65.0) x3 — 11 N·m / 8 lb-ft
+PRESSURE CONTROL SOLENOID TO VALVE BODY (M6 1.0x17.7) x1 — 11 N·m / 8 lb-ft
+PARK BRAKE BRACKET TO CASE (M8 1.25x20.0) x2 — 31 N·m / 23 lb-ft
+PUMP COVER TO BODY (M8 1.25x40.0) x5 — 24 N·m / 18 lb-ft
+PUMP ASSEMBLY TO CASE (M8 1.25x60.0) x7 — 24 N·m / 18 lb-ft
+CASE EXTENSION TO CASE (M10 1.50x30.0) x4 — 35 N·m / 26 lb-ft
+MANUAL SHAFT TO INSIDE DETENT LEVER (M10 1.50 NUT) x1 — 31 N·m / 23 lb-ft
+LINE PRESSURE PLUG (1/8-27) x1 — 11 N·m / 8 lb-ft
+CONNECTOR COOLER PIPE (1/4-18) x2 — 38 N·m / 28 lb-ft
+PRESSURE SWITCH ASM. TO VALVE BODY (M6 1.0x17.7) x2 — 11 N·m / 8 lb-ft
+VEHICLE SPEED SENSOR RETAINER (M6 1.0x21.7) x1 — 11 N·m / 8 lb-ft
+SPACER PLATE SUPPORT TO CASE (M6 1.0x17.7) x3 — 11 N·m / 8 lb-ft`,
+    sequence: `Pan bolts: Start center, work outward in a cross/star pattern
+Valve body bolts: Snug all bolts first, then torque from center outward
+Pump bolts: Alternate sides evenly to avoid cocking the pump`,
+    clutch: `FORWARD CLUTCH BACKING PLATE SELECTION (All Models)
+Target backing plate travel: 0.75mm - 1.60mm (0.030" - 0.063")
+
+Plate ID | Thickness
+A        | 6.97mm - 7.07mm (0.274" - 0.278")
+B        | 6.38mm - 6.48mm (0.250" - 0.255")
+C        | 5.79mm - 5.89mm (0.227" - 0.232")
+D        | 5.20mm - 5.30mm (0.205" - 0.208")
+E        | 4.61mm - 4.71mm (0.180" - 0.185")
+
+Parts ref: 621 = Housing & Shaft Asm. Input | 650 = Fwd Clutch Backing Plate (sel.) | 651 = Fwd Clutch Backing Plate Retainer`,
+    notes: `Known issues: Sun shell cracking, 3-4 clutch pack wear, broken input housing
+Check converter drain-back valve — replace if leaking
+Inspect 1-2 accumulator bore for wear
+Always replace all solenoids as a set if any have failed`,
+  });
+  DB.setTransmissions(existing);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+seedData();
+renderSpecs();
+if (DB.getApiKey()) {
+  document.getElementById('apiBtn').className = 'api-btn configured';
+  document.getElementById('apiBtn').textContent = '✓ API KEY';
+}
+</script>
+</body>
+</html>
